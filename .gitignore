@@ -1,0 +1,51 @@
+# ── Secretos ──────────────────────────────────────────────────────────────────
+.env
+*.key
+*.pem
+*.pfx
+
+# ── .NET ──────────────────────────────────────────────────────────────────────
+[Bb]in/
+[Oo]bj/
+*.user
+.vs/
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+publish/
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# ── Data ──────────────────────────────────────────────────────────────────────
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# ── Docker ────────────────────────────────────────────────────────────────────
+infrastructure/docker/.env
+
+# ── IDEs ──────────────────────────────────────────────────────────────────────
+.idea/
+.vscode/settings.json
+*.swp
+*.swo
+.DS_Store
