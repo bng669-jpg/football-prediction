@@ -1,0 +1,66 @@
+services:
+
+  # ── Base de datos ────────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-football}
+      POSTGRES_USER: ${DB_USER:-football_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-football_app} -d ${DB_NAME:-football}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  # ── API (.NET) ───────────────────────────────────────────────────────────────
+  api:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__FootballDatabase: "Host=postgres;Port=5432;Database=${DB_NAME:-football};Username=${DB_USER:-football_app};Password=${DB_PASSWORD:-change_me}"
+    ports:
+      - "5000:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Worker de ingesta (perfil: worker) ──────────────────────────────────────
+  # Levantar con: docker compose -f infrastructure/docker-compose.yml --profile worker up worker
+  worker:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/worker.Dockerfile
+    environment:
+      ConnectionStrings__FootballDatabase: "Host=postgres;Port=5432;Database=${DB_NAME:-football};Username=${DB_USER:-football_app};Password=${DB_PASSWORD:-change_me}"
+      ApiFootball__BaseUrl: ${ApiFootball__BaseUrl:-https://v3.football.api-sports.io}
+      ApiFootball__ApiKey: ${ApiFootball__ApiKey:-replace_me}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - worker
+
+  # ── Motor predictivo Python (perfil: prediction) ─────────────────────────────
+  # Levantar con: docker compose -f infrastructure/docker-compose.yml --profile prediction up prediction
+  prediction:
+    build:
+      context: ..
+      dockerfile: infrastructure/docker/prediction.Dockerfile
+    ports:
+      - "8000:8000"
+    profiles:
+      - prediction
+
+volumes:
+  postgres_data:
