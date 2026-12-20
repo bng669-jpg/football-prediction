@@ -41,12 +41,33 @@
 
 ---
 
+## DEC-004 — Proveedor de datos: Sportmonks en paralelo con API-Football
+
+**Estado:** en evaluación  
+**Fecha:** 2026-12-19
+
+**Contexto:** API-Football Free solo cubre temporadas 2022-2024. Para obtener datos de la temporada actual (2026/2027) se está evaluando Sportmonks v3.
+
+**Hallazgos de Sportmonks Free:**
+- Autenticación: header `Authorization: <API_KEY>`
+- 6 ligas disponibles: Premier League, Bundesliga, Superliga (DK), Premiership (SC)
+- La Liga, Serie A y Liga MX **no incluidas** en el plan Free
+- Premier League 2026/2027 (season actual) tiene fixtures y datos de hoy
+- Rate limit: ~170 req/hora en plan Free
+
+**Limitación encontrada:** `season_id` en Sportmonks es global (no por liga), devuelve fixtures de todas las ligas del plan. El filtro correcto usa el endpoint `/fixtures/between/{from}/{to}` filtrando por `league_id` en cliente.
+
+**Próximo paso:** re-ejecutar importador tras reset del rate limit (~1 hora).
+
+---
+
 ## Pendientes
 
 | ID | Pregunta | Bloquea |
 |----|----------|---------|
-| P-001 | ¿Qué plan de API-Football está contratado? Determina límites de requests y cobertura histórica. | Fase 3 |
-| P-002 | ¿Cómo modela API-Football Liga MX (Apertura/Clausura)? ¿Torneos separados o rondas? | Fase 3 |
+| P-001 | ~~¿Qué plan de API-Football?~~ Resuelto: Free, 100 req/día, solo 2022-2024. | — |
+| P-002 | ~~Liga MX Apertura/Clausura~~ Resuelto: mismo `year`, se distingue por campo `round`. | — |
 | P-003 | ¿Se usará un único `LeagueExternalId` por torneo de Liga MX o se necesita un campo `Tournament`? | Fase 1 (Season) |
 | P-004 | Versiones exactas de EF Core y Npgsql a fijar. | Fase 1 |
-| P-005 | ¿Las cuotas (Fase 8) provienen de API-Football o de otro proveedor? | Fase 8 |
+| P-005 | ¿Las cuotas (Fase 8) provienen de API-Football, Sportmonks u otro proveedor? | Fase 8 |
+| P-006 | ¿Sportmonks sustituye a API-Football o coexisten? ¿Se unifican ExternalIds de ambos? | Fases 3+ |
