@@ -3,7 +3,7 @@ using Football.Worker;
 
 var builder = Host.CreateApplicationBuilder(args);
 builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddHostedService<Worker>();
+builder.Services.AddHostedService<IngestionWorker>();
 
 var host = builder.Build();
 host.Run();
