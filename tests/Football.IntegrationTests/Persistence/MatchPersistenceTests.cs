@@ -10,12 +10,13 @@ public class MatchPersistenceTests : IClassFixture<PostgresFixture>
 
     public MatchPersistenceTests(PostgresFixture fixture) => _fixture = fixture;
 
-    private async Task<(League league, Season season, Team home, Team away)> SeedAsync()
+    // Each test gets unique external IDs to avoid collisions within the shared fixture database.
+    private async Task<(League league, Season season, Team home, Team away)> SeedAsync(int uniqueId)
     {
         await using var ctx = _fixture.CreateContext();
-        var league = League.Create(500, "LaLiga", "Spain");
-        var home = Team.Create(1000, "Real Madrid", "Spain");
-        var away = Team.Create(1001, "FC Barcelona", "Spain");
+        var league = League.Create(uniqueId, "LaLiga", "Spain");
+        var home = Team.Create(uniqueId * 10, "Real Madrid", "Spain");
+        var away = Team.Create(uniqueId * 10 + 1, "FC Barcelona", "Spain");
         ctx.Leagues.Add(league);
         ctx.Teams.AddRange(home, away);
         await ctx.SaveChangesAsync();
@@ -30,7 +31,7 @@ public class MatchPersistenceTests : IClassFixture<PostgresFixture>
     [Fact]
     public async Task CanInsertAndQueryMatch()
     {
-        var (_, season, home, away) = await SeedAsync();
+        var (_, season, home, away) = await SeedAsync(1000);
         var kickoff = new DateTimeOffset(2025, 3, 1, 20, 0, 0, TimeSpan.Zero);
 
         await using var ctx = _fixture.CreateContext();
@@ -52,7 +53,7 @@ public class MatchPersistenceTests : IClassFixture<PostgresFixture>
     [Fact]
     public async Task UpdateResult_PersistsFinishedStatus()
     {
-        var (_, season, home, away) = await SeedAsync();
+        var (_, season, home, away) = await SeedAsync(2000);
 
         await using var ctx = _fixture.CreateContext();
         var match = Match.Create(9001, season.Id, home.Id, away.Id, DateTimeOffset.UtcNow);
@@ -71,7 +72,7 @@ public class MatchPersistenceTests : IClassFixture<PostgresFixture>
     [Fact]
     public async Task DuplicateExternalId_ThrowsOnSave()
     {
-        var (_, season, home, away) = await SeedAsync();
+        var (_, season, home, away) = await SeedAsync(3000);
 
         await using var ctx = _fixture.CreateContext();
         ctx.Matches.Add(Match.Create(9002, season.Id, home.Id, away.Id, DateTimeOffset.UtcNow));

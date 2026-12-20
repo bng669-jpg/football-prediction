@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Football.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(FootballDbContext))]
-    [Migration("20261220033919_InitialCreate")]
+    [Migration("20261220034224_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
