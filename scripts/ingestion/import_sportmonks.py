@@ -77,8 +77,21 @@ def get(path: str, params: dict | None = None, _retry: int = 0) -> dict:
     return r.json()
 
 
-def get_all_fixtures(league_id: int, date_from: str, date_to: str) -> list[dict]:
-    """Obtiene todos los fixtures de una liga en un rango de fechas."""
+def date_chunks(date_from: str, date_to: str, weeks: int = 4):
+    """Divide un rango de fechas en sub-rangos de N semanas."""
+    from datetime import date, timedelta
+    start = date.fromisoformat(date_from)
+    end   = date.fromisoformat(date_to)
+    delta = timedelta(weeks=weeks)
+    current = start
+    while current < end:
+        chunk_end = min(current + delta - timedelta(days=1), end)
+        yield current.isoformat(), chunk_end.isoformat()
+        current = chunk_end + timedelta(days=1)
+
+
+def get_fixtures_in_range(league_id: int, date_from: str, date_to: str) -> list[dict]:
+    """Fixtures de una liga en un rango de hasta 4 semanas (límite del endpoint)."""
     fixtures = []
     page = 1
     while True:
@@ -87,16 +100,24 @@ def get_all_fixtures(league_id: int, date_from: str, date_to: str) -> list[dict]
             "per_page": 100,
             "page": page,
         })
-        # Filtrar por liga en cliente (el endpoint between no soporta filtro de liga directamente)
         batch = [f for f in resp.get("data", []) if f.get("league_id") == league_id]
-        all_batch = resp.get("data", [])
         fixtures.extend(batch)
         pag = resp.get("pagination", {})
-        print(f"    Página {page}: {len(batch)}/{len(all_batch)} de liga {league_id} (acumulado: {len(fixtures)})")
         if not pag.get("has_more"):
             break
         page += 1
     return fixtures
+
+
+def get_all_fixtures(league_id: int, date_from: str, date_to: str) -> list[dict]:
+    """Obtiene todos los fixtures iterando en chunks de 4 semanas."""
+    all_fixtures = []
+    for chunk_from, chunk_to in date_chunks(date_from, date_to, weeks=4):
+        print(f"    Rango {chunk_from} → {chunk_to} ...", end=" ", flush=True)
+        batch = get_fixtures_in_range(league_id, chunk_from, chunk_to)
+        print(f"{len(batch)} fixtures de liga {league_id}")
+        all_fixtures.extend(batch)
+    return all_fixtures
 
 
 def extract_score(fixture: dict, participant_id: int) -> int | None:
